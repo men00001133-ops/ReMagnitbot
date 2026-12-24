@@ -18,6 +18,8 @@ from dotenv import load_dotenv
 from bot.database import Database
 from bot.handlers import get_main_router
 from bot.services.ai_service import AIService
+from bot.services.channel_service import ChannelService
+from bot.services.market_service import MarketService
 from bot.services.product_service import ProductService
 
 logging.basicConfig(
@@ -46,7 +48,8 @@ class RateLimitMiddleware(BaseMiddleware):
             return await handler(event, data)
 
         # Buyruqlar (/start, /help, /history) uchun qat'iy cheklov qo'ymaymiz
-        if event.text and event.text.startswith("/"):
+        # ("/search nom" qidiruvni darhol boshlaydi, shuning uchun u cheklanadi)
+        if event.text and event.text.startswith("/") and not event.text.startswith("/search "):
             return await handler(event, data)
 
         user_id = event.from_user.id
@@ -80,6 +83,7 @@ async def set_bot_commands(bot: Bot) -> None:
     """Telegram menyusidagi '/' buyruqlar ro'yxatini (padskazka) sozlaydi."""
     commands = [
         BotCommand(command="start", description="🌸 Botni ishga tushirish va menyu"),
+        BotCommand(command="search", description="🔎 Marketlar va kanallardan qidirish"),
         BotCommand(command="product", description="🧴 Mahsulotni tahlil qilish"),
         BotCommand(command="face", description="✨ Yuz va terini tahlil qilish"),
         BotCommand(command="compare", description="⚖️ Ikki mahsulotni solishtirish"),
@@ -110,6 +114,8 @@ async def main() -> None:
     ai_service = AIService(api_key=gemini_api_key, model="gemini-3.5-flash-lite")
     product_service = ProductService(ai_service=ai_service)
 
+    channel_service = await ChannelService.from_env()
+
     bot = Bot(
         token=bot_token,
         default=DefaultBotProperties(parse_mode=ParseMode.HTML),
@@ -119,6 +125,8 @@ async def main() -> None:
     dp["db"] = db
     dp["ai_service"] = ai_service
     dp["product_service"] = product_service
+    dp["market_service"] = MarketService()
+    dp["channel_service"] = channel_service
 
     dp.message.middleware(RateLimitMiddleware(cooldown_seconds=cooldown, max_per_minute=10))
     dp.include_router(get_main_router())
@@ -129,6 +137,8 @@ async def main() -> None:
     try:
         await dp.start_polling(bot)
     finally:
+        if channel_service:
+            await channel_service.close()
         await bot.session.close()
 
 

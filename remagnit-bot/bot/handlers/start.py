@@ -38,6 +38,7 @@ class BotStates(StatesGroup):
     waiting_product = State()
     waiting_face = State()
     waiting_compare = State()
+    waiting_search = State()
 
 
 ASSETS_DIR = Path(__file__).resolve().parent.parent.parent / "assets"
@@ -64,6 +65,8 @@ WELCOME_TEXT = (
 HELP_TEXT = (
     "ℹ️ <b>ReMagnit botidan foydalanish qo‘llanmasi</b>\n"
     "━━━━━━━━━━━━━━━━━━━━\n\n"
+    "🔎 <b>Qidirish (/search):</b>\n"
+    "• Mahsulot nomini yozing — marketlar va Telegram kanallaridan qidiraman\n\n"
     "🧴 <b>Mahsulot tahlili (/product):</b>\n"
     "• Mahsulot qutisi yoki idishining rasmini yuboring\n"
     "• Yoki nomini yozing (masalan: <i>CeraVe Moisturizing Cream</i>)\n\n"
@@ -224,6 +227,7 @@ async def _send_history(message: Message, db: Database, user_id: int) -> None:
         "product_photo": "🧴 Mahsulot (rasm)",
         "face_photo": "✨ Yuz / Teri tahlili",
         "compare": "⚖️ Solishtirish",
+        "search": "🔎 Qidiruv",
         "routine": "🗓 Parvarish rejasi",
     }
     lines = ["📜 <b>Oxirgi so‘rovlaringiz:</b>\n"]

@@ -13,7 +13,14 @@
    - **C. Narx va sotib olish:** Uzum Market, Telegram, Instagram va boshqa internet do‘konlardan to‘g‘ridan-to‘g‘ri havolalar bilan ochiq qidiruv natijalari.
 3. **✨ Yuz / Teri tahlili:**
    - Teri turi, asosiy muammolar, foydali ingredientlar, saqlanish kerak bo‘lgan tarkiblar va kundalik parvarish rejasi (ertalab/kechqurun).
-4. **🛡 Himoya, tarix va sifat:**
+4. **🔎 Qidiruv (`/search`):**
+   - Uzum Market, Olcha, Asaxiy, Yandex Market va OLX (`SERPER_API_KEY` kerak).
+   - Berilgan Telegram kanallari: userbot sizning akkauntingiz bilan qo‘shiladi va qidiradi.
+   - Sozlash: `TELEGRAM_API_ID` va `TELEGRAM_API_HASH` (my.telegram.org), `TELEGRAM_SESSION`
+     (`python scripts/telegram_login.py`), `TELEGRAM_CHANNELS` (vergul bilan: `@kanal1, @kanal2`).
+   - Bitta `TELEGRAM_SESSION`ni bir vaqtda ikki joyda ishlatmang, Telegram uni bekor qiladi.
+
+5. **🛡 Himoya, tarix va sifat:**
    - Foydalanuvchilar va so‘rovlar tarixi SQLite bazasida saqlanadi (`/history`).
    - Spamga qarshi rate-limit himoyasi va 10 MB rasm hajmi nazorati mavjud.
    - Asosiy modullar uchun `pytest` unit testlari (`tests/test_bot.py`).
