@@ -7,14 +7,12 @@ from __future__ import annotations
 
 import asyncio
 import logging
-import os
 import re
 from dataclasses import dataclass
 from datetime import datetime
 from typing import Any
 
-from telethon import TelegramClient, errors
-from telethon.sessions import StringSession
+from telethon import errors
 from telethon.tl.functions.channels import JoinChannelRequest
 from telethon.tl.functions.messages import CheckChatInviteRequest, ImportChatInviteRequest
 
@@ -48,7 +46,10 @@ def parse_channels(raw: str) -> list[tuple[str, str]]:
             entry = ("invite", item.split("/", 1)[1])
         else:
             entry = ("public", item.lstrip("@").split("/")[0])
-        if entry[1] and entry not in channels:
+        # Telegram username'larida katta-kichik harf farqlanmaydi
+        known = [(k, v.lower() if k == "public" else v) for k, v in channels]
+        key = (entry[0], entry[1].lower() if entry[0] == "public" else entry[1])
+        if entry[1] and key not in known:
             channels.append(entry)
     return channels
 
@@ -63,32 +64,12 @@ class ChannelService:
         self._lock = asyncio.Lock()
         self._join_task: asyncio.Task[None] | None = None
 
-    @classmethod
-    async def from_env(cls) -> "ChannelService | None":
-        """Sozlamalar to'liq bo'lsa userbotni ulaydi, aks holda None qaytaradi."""
-        names = ("TELEGRAM_API_ID", "TELEGRAM_API_HASH", "TELEGRAM_SESSION", "TELEGRAM_CHANNELS")
-        values = {name: os.getenv(name, "").strip() for name in names}
-        missing = [name for name, value in values.items() if not value]
-        if missing:
-            logger.warning("Kanal qidiruvi o'chiq, yetishmayapti: %s", ", ".join(missing))
-            return None
-        try:
-            client = TelegramClient(
-                StringSession(values["TELEGRAM_SESSION"]),
-                int(values["TELEGRAM_API_ID"]),
-                values["TELEGRAM_API_HASH"],
-            )
-            await client.connect()
-            if not await client.is_user_authorized():
-                await client.disconnect()
-                logger.error("TELEGRAM_SESSION yaroqsiz yoki bekor qilingan.")
-                return None
-        except Exception as exc:
-            logger.error("Userbotni ulab bo'lmadi: %s", type(exc).__name__)
-            return None
-        service = cls(client, parse_channels(values["TELEGRAM_CHANNELS"]))
-        service._join_task = asyncio.create_task(service.join_all())
-        return service
+    def start_joining(self) -> None:
+        self._join_task = asyncio.create_task(self.join_all())
+
+    def stop_joining(self) -> None:
+        if self._join_task:
+            self._join_task.cancel()
 
     async def _join(self, kind: str, value: str) -> tuple[Any, bool]:
         """(kanal, yangi qo'shildimi) qaytaradi."""
@@ -150,6 +131,5 @@ class ChannelService:
         return posts[:limit]
 
     async def close(self) -> None:
-        if self._join_task:
-            self._join_task.cancel()
+        self.stop_joining()
         await self.client.disconnect()

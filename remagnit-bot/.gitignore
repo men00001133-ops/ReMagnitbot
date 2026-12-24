@@ -1,0 +1,3 @@
+data/userbot.*
+.env
+__pycache__/

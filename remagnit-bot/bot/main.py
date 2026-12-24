@@ -7,6 +7,7 @@ import logging
 import os
 import time
 from collections import defaultdict
+from pathlib import Path
 from typing import Any, Awaitable, Callable
 
 from aiogram import BaseMiddleware, Bot, Dispatcher
@@ -18,7 +19,7 @@ from dotenv import load_dotenv
 from bot.database import Database
 from bot.handlers import get_main_router
 from bot.services.ai_service import AIService
-from bot.services.channel_service import ChannelService
+from bot.services.account_service import AccountManager
 from bot.services.market_service import MarketService
 from bot.services.product_service import ProductService
 
@@ -32,7 +33,10 @@ logger = logging.getLogger(__name__)
 class RateLimitMiddleware(BaseMiddleware):
     """Foydalanuvchilar tomonidan juda ko'p so'rov yuborilishini cheklovchi himoya."""
 
-    def __init__(self, cooldown_seconds: float = 4.0, max_per_minute: int = 10) -> None:
+    def __init__(
+        self, cooldown_seconds: float = 4.0, max_per_minute: int = 10, exempt_id: int | None = None
+    ) -> None:
+        self.exempt_id = exempt_id
         self.cooldown_seconds = cooldown_seconds
         self.max_per_minute = max_per_minute
         self._last_request: dict[int, float] = {}
@@ -44,7 +48,8 @@ class RateLimitMiddleware(BaseMiddleware):
         event: TelegramObject,
         data: dict[str, Any],
     ) -> Any:
-        if not isinstance(event, Message) or not event.from_user:
+        # Bot egasi cheklanmaydi (/connect bosqichlari ketma-ket yoziladi)
+        if not isinstance(event, Message) or not event.from_user or event.from_user.id == self.exempt_id:
             return await handler(event, data)
 
         # Buyruqlar (/start, /help, /history) uchun qat'iy cheklov qo'ymaymiz
@@ -89,6 +94,8 @@ async def set_bot_commands(bot: Bot) -> None:
         BotCommand(command="compare", description="⚖️ Ikki mahsulotni solishtirish"),
         BotCommand(command="routine", description="🗓 Kunlik parvarish rejasi"),
         BotCommand(command="history", description="📜 Oxirgi so‘rovlar tarixi"),
+        BotCommand(command="connect", description="🔗 Akkauntni ulash (bot egasi)"),
+        BotCommand(command="channels", description="📢 Kanallar ro‘yxati (bot egasi)"),
         BotCommand(command="help", description="ℹ️ Foydalanish qo‘llanmasi"),
     ]
     await bot.set_my_commands(commands)
@@ -114,7 +121,11 @@ async def main() -> None:
     ai_service = AIService(api_key=gemini_api_key, model="gemini-3.5-flash-lite")
     product_service = ProductService(ai_service=ai_service)
 
-    channel_service = await ChannelService.from_env()
+    admin_raw = os.getenv("ADMIN_ID", "").strip()
+    admin_id = int(admin_raw) if admin_raw.isdigit() else None
+    # Sessiya bazaning yonida turadi: deploylarda saqlanishi uchun shu papkaga volume kerak
+    account = AccountManager(Path(db_path).parent / "userbot.json")
+    await account.start()
 
     bot = Bot(
         token=bot_token,
@@ -126,9 +137,10 @@ async def main() -> None:
     dp["ai_service"] = ai_service
     dp["product_service"] = product_service
     dp["market_service"] = MarketService()
-    dp["channel_service"] = channel_service
+    dp["account"] = account
+    dp["admin_id"] = admin_id
 
-    dp.message.middleware(RateLimitMiddleware(cooldown_seconds=cooldown, max_per_minute=10))
+    dp.message.middleware(RateLimitMiddleware(cooldown_seconds=cooldown, max_per_minute=10, exempt_id=admin_id))
     dp.include_router(get_main_router())
 
     await set_bot_commands(bot)
@@ -137,8 +149,7 @@ async def main() -> None:
     try:
         await dp.start_polling(bot)
     finally:
-        if channel_service:
-            await channel_service.close()
+        await account.close()
         await bot.session.close()
 
 

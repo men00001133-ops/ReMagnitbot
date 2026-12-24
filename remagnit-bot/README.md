@@ -16,9 +16,11 @@
 4. **🔎 Qidiruv (`/search`):**
    - Uzum Market, Olcha, Asaxiy, Yandex Market va OLX (`SERPER_API_KEY` kerak).
    - Berilgan Telegram kanallari: userbot sizning akkauntingiz bilan qo‘shiladi va qidiradi.
-   - Sozlash: `TELEGRAM_API_ID` va `TELEGRAM_API_HASH` (my.telegram.org), `TELEGRAM_SESSION`
-     (`python scripts/telegram_login.py`), `TELEGRAM_CHANNELS` (vergul bilan: `@kanal1, @kanal2`).
-   - Bitta `TELEGRAM_SESSION`ni bir vaqtda ikki joyda ishlatmang, Telegram uni bekor qiladi.
+   - Sozlash botning o‘zida (faqat `ADMIN_ID` egasi): `/connect` (api_id va api_hash
+     my.telegram.org'dan), so‘ng kanallarning `@username`larini yuboring.
+     Ro‘yxat: `/channels`, o‘chirish: `/remove @kanal`, akkauntni uzish: `/disconnect`.
+   - Sessiya `data/userbot.json` faylida saqlanadi. Railway'da `/app/data` ga volume ulang,
+     aks holda har deployda qayta ulash kerak bo‘ladi.
 
 5. **🛡 Himoya, tarix va sifat:**
    - Foydalanuvchilar va so‘rovlar tarixi SQLite bazasida saqlanadi (`/history`).
