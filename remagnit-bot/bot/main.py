@@ -96,6 +96,7 @@ async def set_bot_commands(bot: Bot) -> None:
         BotCommand(command="history", description="📜 Oxirgi so‘rovlar tarixi"),
         BotCommand(command="connect", description="🔗 Akkauntni ulash (bot egasi)"),
         BotCommand(command="channels", description="📢 Kanallar ro‘yxati (bot egasi)"),
+        BotCommand(command="serper", description="🔑 Market qidiruvi kaliti (bot egasi)"),
         BotCommand(command="help", description="ℹ️ Foydalanish qo‘llanmasi"),
     ]
     await bot.set_my_commands(commands)
@@ -136,7 +137,8 @@ async def main() -> None:
     dp["db"] = db
     dp["ai_service"] = ai_service
     dp["product_service"] = product_service
-    dp["market_service"] = MarketService()
+    product_service.serper_api_key = account.serper_key
+    dp["market_service"] = MarketService(account.serper_key)
     dp["account"] = account
     dp["admin_id"] = admin_id
 
