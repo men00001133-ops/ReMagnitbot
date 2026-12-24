@@ -61,6 +61,20 @@ class MarketService:
     def configured(self) -> bool:
         return bool(self.api_key)
 
+    async def check_key(self, key: str) -> bool:
+        """Kalit ishlashini bitta sinov so'rovi bilan tekshiradi."""
+        try:
+            async with aiohttp.ClientSession() as session:
+                async with session.post(
+                    SERPER_URL,
+                    headers={"X-API-KEY": key},
+                    json={"q": "test"},
+                    timeout=aiohttp.ClientTimeout(total=10),
+                ) as resp:
+                    return resp.status == 200
+        except (aiohttp.ClientError, asyncio.TimeoutError):
+            return False
+
     async def _search_market(
         self, session: aiohttp.ClientSession, query: str, domain: str, limit: int
     ) -> list[Offer]:

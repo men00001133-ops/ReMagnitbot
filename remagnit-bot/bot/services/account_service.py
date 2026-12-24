@@ -146,6 +146,13 @@ class AccountManager:
                 self._save(session="")
             return True
 
+    @property
+    def serper_key(self) -> str:
+        return self.data.get("serper_key") or os.getenv("SERPER_API_KEY", "").strip()
+
+    def set_serper_key(self, key: str) -> None:
+        self._save(serper_key=key)
+
     def channels(self) -> list[str]:
         return [
             f"@{value}" if kind == "public" else f"t.me/+{value}"

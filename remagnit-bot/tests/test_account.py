@@ -13,6 +13,7 @@ from telethon import errors
 
 from bot.handlers.account import router
 from bot.services.account_service import AccountManager
+from bot.services.market_service import MarketService
 
 
 class FakeClient:
@@ -55,6 +56,13 @@ def test_connect_flow_is_owner_only_and_persists(tmp_path: Path, monkeypatch) ->
         account = AccountManager(path, client_factory=FakeClient)
         bot, dp = Bot("1:a"), Dispatcher()
         dp["account"], dp["admin_id"] = account, 1
+        market, product = MarketService(""), SimpleNamespace(serper_api_key="")
+
+        async def check_key(key: str) -> bool:
+            return key == "good-key"
+
+        market.check_key = check_key
+        dp["market_service"], dp["product_service"] = market, product
         router._parent_router = None
         dp.include_router(router)
 
@@ -89,10 +97,17 @@ def test_connect_flow_is_owner_only_and_persists(tmp_path: Path, monkeypatch) ->
         await dp.feed_update(bot, message("@evil_channel", user=2))
         await dp.feed_update(bot, message("CeraVe @shop_uz"))
         assert len(sent) == before
+
+        await dp.feed_update(bot, message("/serper"))
+        await dp.feed_update(bot, message("bad"))
+        assert market.api_key == ""
+        await dp.feed_update(bot, message("good-key"))
+        assert market.api_key == product.serper_api_key == "good-key"
         await account.close()
 
         restored = AccountManager(path, client_factory=FakeClient)
         assert restored.get("session") == "SESSION"
+        assert restored.serper_key == "good-key"
         assert restored.get("channels") == "@shop_uz @Beauty"
         assert path.stat().st_mode & 0o077 == 0
         assert await restored.disconnect_account() is False

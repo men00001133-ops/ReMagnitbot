@@ -14,7 +14,7 @@
 3. **✨ Yuz / Teri tahlili:**
    - Teri turi, asosiy muammolar, foydali ingredientlar, saqlanish kerak bo‘lgan tarkiblar va kundalik parvarish rejasi (ertalab/kechqurun).
 4. **🔎 Qidiruv (`/search`):**
-   - Uzum Market, Olcha, Asaxiy, Yandex Market va OLX (`SERPER_API_KEY` kerak).
+   - Uzum Market, Olcha, Asaxiy, Yandex Market va OLX (kalit kerak: botda `/serper`).
    - Berilgan Telegram kanallari: userbot sizning akkauntingiz bilan qo‘shiladi va qidiradi.
    - Sozlash botning o‘zida (faqat `ADMIN_ID` egasi): `/connect` (api_id va api_hash
      my.telegram.org'dan), so‘ng kanallarning `@username`larini yuboring.
