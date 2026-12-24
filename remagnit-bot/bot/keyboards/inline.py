@@ -9,6 +9,12 @@ def get_main_menu_keyboard() -> InlineKeyboardMarkup:
         inline_keyboard=[
             [
                 InlineKeyboardButton(
+                    text="🔎 Marketlar va kanallardan qidirish",
+                    callback_data="menu:search",
+                ),
+            ],
+            [
+                InlineKeyboardButton(
                     text="🧴 Mahsulot tahlili",
                     callback_data="menu:product",
                 ),
