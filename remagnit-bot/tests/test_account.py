@@ -56,13 +56,13 @@ def test_connect_flow_is_owner_only_and_persists(tmp_path: Path, monkeypatch) ->
         account = AccountManager(path, client_factory=FakeClient)
         bot, dp = Bot("1:a"), Dispatcher()
         dp["account"], dp["admin_id"] = account, 1
-        market, product = MarketService(""), SimpleNamespace(serper_api_key="")
+        market = MarketService("")
 
         async def check_key(key: str) -> bool:
             return key == "good-key"
 
         market.check_key = check_key
-        dp["market_service"], dp["product_service"] = market, product
+        dp["market_service"] = market
         router._parent_router = None
         dp.include_router(router)
 
@@ -102,7 +102,7 @@ def test_connect_flow_is_owner_only_and_persists(tmp_path: Path, monkeypatch) ->
         await dp.feed_update(bot, message("bad"))
         assert market.api_key == ""
         await dp.feed_update(bot, message("good-key"))
-        assert market.api_key == product.serper_api_key == "good-key"
+        assert market.api_key == "good-key"
         await account.close()
 
         restored = AccountManager(path, client_factory=FakeClient)

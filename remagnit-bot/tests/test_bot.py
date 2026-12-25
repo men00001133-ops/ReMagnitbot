@@ -12,19 +12,6 @@ from aiogram.types import Message
 from bot.database import Database
 from bot.handlers.start import send_long_html
 from bot.main import RateLimitMiddleware
-from bot.services.product_service import ProductService
-
-
-def test_clean_ddg_url_unwraps_redirect() -> None:
-    """DuckDuckGo redirect havolasidan asl URL ajratib olinishi kerak."""
-    raw = "//duckduckgo.com/l/?uddg=https%3A%2F%2Fuzum.uz%2Fproduct%2Fcerave-123&rut=abc"
-    assert ProductService._clean_ddg_url(raw) == "https://uzum.uz/product/cerave-123"
-
-
-def test_clean_ddg_url_keeps_direct_url() -> None:
-    """Oddiy URL o'zgarishsiz qaytishi kerak."""
-    direct = "https://t.me/beauty_uz_shop/45"
-    assert ProductService._clean_ddg_url(direct) == direct
 
 
 def test_database_upsert_and_history(tmp_path: Path) -> None:

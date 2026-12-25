@@ -22,6 +22,7 @@ from bot.services.ai_service import AIService
 from bot.services.account_service import AccountManager
 from bot.services.market_service import MarketService
 from bot.services.product_service import ProductService
+from bot.services.search_service import UnifiedSearch
 
 logging.basicConfig(
     level=logging.INFO,
@@ -119,14 +120,15 @@ async def main() -> None:
     db = Database(db_path=db_path)
     await db.init()
 
-    ai_service = AIService(api_key=gemini_api_key, model="gemini-3.5-flash-lite")
-    product_service = ProductService(ai_service=ai_service)
+    ai_service = AIService(api_key=gemini_api_key)
 
     admin_raw = os.getenv("ADMIN_ID", "").strip()
     admin_id = int(admin_raw) if admin_raw.isdigit() else None
     # Sessiya bazaning yonida turadi: deploylarda saqlanishi uchun shu papkaga volume kerak
     account = AccountManager(Path(db_path).parent / "userbot.json")
     await account.start()
+    market_service = MarketService(account.serper_key)
+    product_service = ProductService(ai_service, UnifiedSearch(market_service, account))
 
     bot = Bot(
         token=bot_token,
@@ -137,8 +139,7 @@ async def main() -> None:
     dp["db"] = db
     dp["ai_service"] = ai_service
     dp["product_service"] = product_service
-    product_service.serper_api_key = account.serper_key
-    dp["market_service"] = MarketService(account.serper_key)
+    dp["market_service"] = market_service
     dp["account"] = account
     dp["admin_id"] = admin_id
 
@@ -152,6 +153,7 @@ async def main() -> None:
         await dp.start_polling(bot)
     finally:
         await account.close()
+        await ai_service.close()
         await bot.session.close()
 
 

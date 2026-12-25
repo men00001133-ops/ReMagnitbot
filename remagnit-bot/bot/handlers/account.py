@@ -20,7 +20,6 @@ from telethon import errors
 from bot.services.account_service import AccountManager
 from bot.services.channel_service import parse_channels
 from bot.services.market_service import MarketService
-from bot.services.product_service import ProductService
 
 logger = logging.getLogger(__name__)
 router = Router()
@@ -203,7 +202,6 @@ async def _save_serper_key(
     state: FSMContext,
     account: AccountManager,
     market_service: MarketService,
-    product_service: ProductService,
 ) -> None:
     await _delete_secret(message)
     if not await market_service.check_key(key):
@@ -212,7 +210,7 @@ async def _save_serper_key(
         return
     await state.clear()
     account.set_serper_key(key)
-    market_service.api_key = product_service.serper_api_key = key
+    market_service.api_key = key
     await message.answer("✅ Kalit saqlandi. Market qidiruvi yoqildi: /search")
 
 
@@ -224,13 +222,12 @@ async def cmd_serper(
     account: AccountManager,
     admin_id: int | None,
     market_service: MarketService,
-    product_service: ProductService,
 ) -> None:
     await state.clear()
     if not message.from_user or not await is_owner(message, message.from_user.id, admin_id):
         return
     if command.args:
-        await _save_serper_key(message, command.args.strip(), state, account, market_service, product_service)
+        await _save_serper_key(message, command.args.strip(), state, account, market_service)
         return
     await state.set_state(ConnectStates.serper_key)
     await message.answer(
@@ -245,9 +242,8 @@ async def got_serper_key(
     state: FSMContext,
     account: AccountManager,
     market_service: MarketService,
-    product_service: ProductService,
 ) -> None:
-    await _save_serper_key(message, (message.text or "").strip(), state, account, market_service, product_service)
+    await _save_serper_key(message, (message.text or "").strip(), state, account, market_service)
 
 
 @router.message(ConnectStates.api_id, TEXT)
