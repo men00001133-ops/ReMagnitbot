@@ -38,7 +38,6 @@ class BotStates(StatesGroup):
     waiting_product = State()
     waiting_face = State()
     waiting_compare = State()
-    waiting_search = State()
 
 
 ASSETS_DIR = Path(__file__).resolve().parent.parent.parent / "assets"
@@ -65,11 +64,11 @@ WELCOME_TEXT = (
 HELP_TEXT = (
     "ℹ️ <b>ReMagnit botidan foydalanish qo‘llanmasi</b>\n"
     "━━━━━━━━━━━━━━━━━━━━\n\n"
-    "🔎 <b>Qidirish (/search):</b>\n"
-    "• Mahsulot nomini yozing — marketlar va Telegram kanallaridan qidiraman\n\n"
     "🧴 <b>Mahsulot tahlili (/product):</b>\n"
     "• Mahsulot qutisi yoki idishining rasmini yuboring\n"
-    "• Yoki nomini yozing (masalan: <i>CeraVe Moisturizing Cream</i>)\n\n"
+    "• Yoki nomini yozing, savol bilan ham bo‘ladi (<i>CeraVe krem quruq teriga mosmi?</i>)\n"
+    "• Narxlarni Telegram kanallari va do‘konlardan topib beraman\n"
+    "• Keyin davomini so‘rang: <i>homiladorlikda bo‘ladimi?</i>\n\n"
     "✨ <b>Yuz / Teri tahlili (/face):</b>\n"
     "• Tabiiy yorug‘likda, filtrsiz aniq rasm yuboring\n\n"
     "⚖️ <b>Solishtirish (/compare):</b>\n"
@@ -159,7 +158,7 @@ async def cmd_help(message: Message, state: FSMContext) -> None:
     await message.answer(HELP_TEXT, reply_markup=get_main_menu_keyboard())
 
 
-@router.message(Command("product"))
+@router.message(Command("product", "search"))
 async def cmd_product(message: Message, state: FSMContext) -> None:
     """Mahsulot tahlili rejimini yoqadi."""
     await state.set_state(BotStates.waiting_product)
@@ -248,10 +247,10 @@ async def handle_menu_callback(callback: CallbackQuery, db: Database, state: FSM
     if not callback.message:
         return
 
-    if action == "product":
+    if action in ("product", "search"):
         await state.set_state(BotStates.waiting_product)
         await callback.message.answer(
-            "🧴 <b>Mahsulot tahlili</b>\n\n"
+            "🧴 <b>Mahsulot tahlili va narxlar</b>\n\n"
             "Kosmetika mahsulotining <b>rasmini</b> yoki <b>nomini</b> yuboring.\n"
             "Masalan: <i>The Ordinary Niacinamide 10% + Zinc 1%</i>"
         )

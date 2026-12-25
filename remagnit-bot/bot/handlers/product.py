@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import asyncio
 import html
 import io
 import logging
@@ -29,14 +30,21 @@ async def _analyze_and_send(
     name: str,
     product_service: ProductService,
     image_bytes: bytes | None = None,
+    question: str = "",
+    followup: bool = False,
 ) -> str:
-    """Avval topilgan narxlarni (tez), keyin AI tahlilini yuboradi."""
-    results = None
-    if name:
-        results = await product_service.search(name)
-        await send_long_html(message, format_results(name[:100], results))
-    await message.bot.send_chat_action(message.chat.id, "typing")
-    analysis = await product_service.analyze(name, results, image_bytes)
+    """
+    Qidiruv va AI tahlili parallel ishlaydi: narxlar tayyor bo'lishi bilan yuboriladi,
+    keyin tahlil. Davomiy savolda narxlar qayta yuborilmaydi.
+    """
+    task = asyncio.create_task(product_service.analyze(name, image_bytes, question, followup))
+    try:
+        if name and not followup:
+            await send_long_html(message, format_results(name, await product_service.search(name)))
+        await message.bot.send_chat_action(message.chat.id, "typing")
+        analysis = await task
+    finally:
+        task.cancel()
     await send_long_html(message, analysis, reply_markup=get_after_analysis_keyboard())
     return analysis
 
@@ -97,6 +105,7 @@ async def handle_photo(
                 detected_name=found.get("product_name", ""),
                 product_service=product_service,
                 db=db,
+                state=state,
             )
             return
 
@@ -125,6 +134,7 @@ async def handle_photo(
                 detected_name=detected_name,
                 product_service=product_service,
                 db=db,
+                state=state,
             )
             return
 
@@ -161,6 +171,7 @@ async def _process_product_photo(
     detected_name: str,
     product_service: ProductService,
     db: Database,
+    state: FSMContext,
 ) -> None:
     """Mahsulot rasmini tahlil qilib, natijani yuboradi."""
     caption = (message.caption or "").strip()
@@ -171,7 +182,8 @@ async def _process_product_photo(
     )
 
     try:
-        analysis = await _analyze_and_send(message, search_name, product_service, image_bytes)
+        analysis = await _analyze_and_send(message, search_name[:100], product_service, image_bytes, caption)
+        await state.update_data(last_product=search_name[:100])
         if message.from_user:
             await db.upsert_user(
                 message.from_user.id,
@@ -248,7 +260,8 @@ async def handle_product_text(
     db: Database,
     state: FSMContext,
 ) -> None:
-    """Foydalanuvchi yuborgan matnli mahsulot nomini tahlil qiladi."""
+    """Mahsulot nomi, u haqidagi savol yoki oldingi mahsulot bo'yicha davomiy savol."""
+    previous = (await state.get_data()).get("last_product", "")
     await state.clear()
     query = (message.text or "").strip()
     if len(query) < 2:
@@ -258,11 +271,15 @@ async def handle_product_text(
         return
 
     status_msg = await message.answer(
-        f"🧴 <b>{html.escape(query)}</b> bo‘yicha tarkib, fikrlar va narxlar qidirilmoqda..."
+        f"🧴 <b>{html.escape(query)}</b> — javob tayyorlanmoqda..."
     )
 
     try:
-        analysis = await _analyze_and_send(message, query, product_service)
+        name, followup = await product_service.identify(query, previous)
+        analysis = await _analyze_and_send(
+            message, name, product_service, question=query, followup=followup
+        )
+        await state.update_data(last_product=name or previous)
         if message.from_user:
             await db.upsert_user(
                 message.from_user.id,

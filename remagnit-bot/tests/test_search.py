@@ -112,3 +112,53 @@ def test_ai_falls_back_and_lists_sources() -> None:
         assert "Internetdan tekshirilmadi" in text
 
     asyncio.run(run())
+
+
+def test_followup_question_reuses_product_and_skips_price_list() -> None:
+    from aiogram.fsm.context import FSMContext
+    from aiogram.fsm.storage.base import StorageKey
+    from aiogram.fsm.storage.memory import MemoryStorage
+
+    from bot.handlers.product import handle_product_text
+
+    sent: list[str] = []
+    searched: list[str] = []
+    analyzed: list[tuple] = []
+
+    async def answer(text, **kwargs):
+        sent.append(text)
+
+        async def delete() -> None:
+            pass
+
+        return SimpleNamespace(delete=delete, edit_text=answer)
+
+    async def identify(text, previous):
+        return ("CeraVe krem", bool(previous))
+
+    async def search(name):
+        searched.append(name)
+        return SearchResults()
+
+    async def analyze(name, image_bytes, question, followup):
+        analyzed.append((name, question, followup))
+        return "Tahlil"
+
+    async def chat_action(*args):
+        pass
+
+    service = SimpleNamespace(identify=identify, search=search, analyze=analyze)
+
+    async def run() -> None:
+        state = FSMContext(MemoryStorage(), StorageKey(bot_id=1, chat_id=1, user_id=1))
+        for text in ("cerave krem", "homiladorlikda bo‘ladimi?"):
+            message = SimpleNamespace(
+                text=text, from_user=None, answer=answer, chat=SimpleNamespace(id=1),
+                bot=SimpleNamespace(send_chat_action=chat_action),
+            )
+            await handle_product_text(message, service, None, state)
+
+    asyncio.run(run())
+    assert searched == ["CeraVe krem"]
+    assert analyzed[1] == ("CeraVe krem", "homiladorlikda bo‘ladimi?", True)
+    assert sent.count("Tahlil") == 2

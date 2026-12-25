@@ -10,10 +10,11 @@
 2. **🧴 Mahsulot tahlili (rasm yoki nom orqali):**
    - **A. Tarkib va tahlil:** Asosiy ingredientlar, ularning vazifasi, foydalari, ehtimoliy salbiy ta’sirlari va manbalar.
    - **B. Xaridorlar fikrlari:** Ijobiy va salbiy fikrlar hamda umumiy xulosa.
-   - **C. Narx va sotib olish:** `/search` bilan bir xil yagona qidiruv (Telegram kanallari, marketlar, Instagram, do‘konlar).
+   - **C. Narx va sotib olish:** yagona qidiruv (Telegram kanallari, marketlar, Instagram, do‘konlar).
+   - Nom bilan birga savol berish va keyin davomiy savollar berish mumkin.
 3. **✨ Yuz / Teri tahlili:**
    - Teri turi, asosiy muammolar, foydali ingredientlar, saqlanish kerak bo‘lgan tarkiblar va kundalik parvarish rejasi (ertalab/kechqurun).
-4. **🔎 Qidiruv (`/search`):**
+4. **📢 Narx qidiruvi (mahsulot tahlili ichida):**
    - Uzum Market, Olcha, Asaxiy, Yandex Market, OLX, Instagram va boshqa do‘konlar (kalit kerak: botda `/serper`).
    - Berilgan Telegram kanallari: userbot sizning akkauntingiz bilan qo‘shiladi va qidiradi
      (lotin/kirill farqisiz, kichik imlo xatolari bilan).

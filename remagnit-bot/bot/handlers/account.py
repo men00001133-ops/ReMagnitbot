@@ -211,7 +211,7 @@ async def _save_serper_key(
     await state.clear()
     account.set_serper_key(key)
     market_service.api_key = key
-    await message.answer("✅ Kalit saqlandi. Market qidiruvi yoqildi: /search")
+    await message.answer("✅ Kalit saqlandi. Endi mahsulot tahlili marketlardan ham qidiradi.")
 
 
 @router.message(Command("serper"))
