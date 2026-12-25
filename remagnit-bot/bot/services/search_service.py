@@ -23,20 +23,9 @@ class SearchResults:
     channels_total: int = 0
     channels_ready: int = 0
 
-    def context(self) -> str:
-        """AI uchun topilgan ma'lumotlar."""
-        lines: list[str] = []
-        for name, offers in (self.markets or {}).items():
-            for offer in offers or []:
-                lines.append(f"[{name}] {offer.title} | narx: {offer.price or 'ko‘rsatilmagan'} | {offer.url}")
-        for post in self.posts or []:
-            text = " ".join(post.text.split())[:600]
-            lines.append(f"[Telegram: {post.channel}, {post.date:%d.%m.%Y}] {text} | {post.url}")
-        return "\n".join(lines)
-
 
 class UnifiedSearch:
-    """/search va mahsulot tahlili bir xil qidiruvdan foydalanadi."""
+    """Mahsulot tahlili uchun barcha manbalardan parallel qidiradi."""
 
     def __init__(self, market_service: MarketService, account: Any) -> None:
         self.market_service = market_service

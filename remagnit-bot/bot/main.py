@@ -54,8 +54,7 @@ class RateLimitMiddleware(BaseMiddleware):
             return await handler(event, data)
 
         # Buyruqlar (/start, /help, /history) uchun qat'iy cheklov qo'ymaymiz
-        # ("/search nom" qidiruvni darhol boshlaydi, shuning uchun u cheklanadi)
-        if event.text and event.text.startswith("/") and not event.text.startswith("/search "):
+        if event.text and event.text.startswith("/"):
             return await handler(event, data)
 
         user_id = event.from_user.id
@@ -89,8 +88,7 @@ async def set_bot_commands(bot: Bot) -> None:
     """Telegram menyusidagi '/' buyruqlar ro'yxatini (padskazka) sozlaydi."""
     commands = [
         BotCommand(command="start", description="🌸 Botni ishga tushirish va menyu"),
-        BotCommand(command="search", description="🔎 Marketlar va kanallardan qidirish"),
-        BotCommand(command="product", description="🧴 Mahsulotni tahlil qilish"),
+        BotCommand(command="product", description="🧴 Mahsulot tahlili va narxlar"),
         BotCommand(command="face", description="✨ Yuz va terini tahlil qilish"),
         BotCommand(command="compare", description="⚖️ Ikki mahsulotni solishtirish"),
         BotCommand(command="routine", description="🗓 Kunlik parvarish rejasi"),
