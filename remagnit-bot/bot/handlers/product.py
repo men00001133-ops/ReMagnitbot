@@ -16,11 +16,29 @@ from bot.handlers.start import BotStates, send_long_html
 from bot.keyboards.inline import get_after_analysis_keyboard, get_main_menu_keyboard
 from bot.services.ai_service import AIService
 from bot.services.product_service import ProductService
+from bot.services.search_service import format_results
 
 logger = logging.getLogger(__name__)
 router = Router()
 
 MAX_IMAGE_SIZE_BYTES = 10 * 1024 * 1024  # 10 MB
+
+
+async def _analyze_and_send(
+    message: Message,
+    name: str,
+    product_service: ProductService,
+    image_bytes: bytes | None = None,
+) -> str:
+    """Avval topilgan narxlarni (tez), keyin AI tahlilini yuboradi."""
+    results = None
+    if name:
+        results = await product_service.search(name)
+        await send_long_html(message, format_results(name[:100], results))
+    await message.bot.send_chat_action(message.chat.id, "typing")
+    analysis = await product_service.analyze(name, results, image_bytes)
+    await send_long_html(message, analysis, reply_markup=get_after_analysis_keyboard())
+    return analysis
 
 
 async def _download_image_bytes(bot: Bot, message: Message) -> bytes:
@@ -71,11 +89,12 @@ async def handle_photo(
             return
 
         if current_state == BotStates.waiting_product.state:
+            found = await ai_service.classify_image(image_bytes)
             await detect_msg.delete()
             await _process_product_photo(
                 message=message,
                 image_bytes=image_bytes,
-                detected_name="",
+                detected_name=found.get("product_name", ""),
                 product_service=product_service,
                 db=db,
             )
@@ -145,17 +164,14 @@ async def _process_product_photo(
 ) -> None:
     """Mahsulot rasmini tahlil qilib, natijani yuboradi."""
     caption = (message.caption or "").strip()
-    search_name = caption or detected_name
+    search_name = detected_name or caption
     label = f" (<b>{html.escape(search_name)}</b>)" if search_name else ""
     status_msg = await message.answer(
         f"🧴 Mahsulot{label} tahlil qilinmoqda, tarkib va narxlar tekshirilmoqda..."
     )
 
     try:
-        analysis = await product_service.analyze_by_image(
-            image_bytes=image_bytes,
-            detected_name=search_name,
-        )
+        analysis = await _analyze_and_send(message, search_name, product_service, image_bytes)
         if message.from_user:
             await db.upsert_user(
                 message.from_user.id,
@@ -168,13 +184,7 @@ async def _process_product_photo(
                 query_text=search_name or "Mahsulot rasmi",
                 response_summary=analysis,
             )
-
         await status_msg.delete()
-        await send_long_html(
-            message,
-            analysis,
-            reply_markup=get_after_analysis_keyboard(),
-        )
     except Exception as exc:
         logger.exception("Mahsulot rasmini tahlil qilishda xatolik: %s", exc)
         await status_msg.edit_text(
@@ -252,7 +262,7 @@ async def handle_product_text(
     )
 
     try:
-        analysis = await product_service.analyze_by_name(query)
+        analysis = await _analyze_and_send(message, query, product_service)
         if message.from_user:
             await db.upsert_user(
                 message.from_user.id,
@@ -265,13 +275,7 @@ async def handle_product_text(
                 query_text=query,
                 response_summary=analysis,
             )
-
         await status_msg.delete()
-        await send_long_html(
-            message,
-            analysis,
-            reply_markup=get_after_analysis_keyboard(),
-        )
     except Exception as exc:
         logger.exception("Mahsulot matnini tahlil qilishda xatolik: %s", exc)
         await status_msg.edit_text(

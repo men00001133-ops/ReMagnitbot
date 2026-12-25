@@ -1,6 +1,6 @@
 # 🌸 ReMagnit — Skincare & Makeup Telegram Bot
 
-**ReMagnit** — ayollar uchun mo‘ljallangan professional skincare va makeup kosmetika yordamchisi. Bot **Google Gemini (`gemini-3.5-flash-lite`, Vision + Text)** yordamida kosmetika mahsulotlarini hamda yuz/teri holatini tahlil qilib, o‘zbek tilida tushunarli va amaliy tavsiyalar beradi.
+**ReMagnit** — ayollar uchun mo‘ljallangan professional skincare va makeup kosmetika yordamchisi. Bot **Google Gemini (`gemini-helium`, zaxira: `gemini-3.5-flash-lite`; Google qidiruvi bilan)** yordamida kosmetika mahsulotlarini hamda yuz/teri holatini tahlil qilib, o‘zbek tilida tushunarli va amaliy tavsiyalar beradi.
 
 ---
 
@@ -10,12 +10,13 @@
 2. **🧴 Mahsulot tahlili (rasm yoki nom orqali):**
    - **A. Tarkib va tahlil:** Asosiy ingredientlar, ularning vazifasi, foydalari, ehtimoliy salbiy ta’sirlari va manbalar.
    - **B. Xaridorlar fikrlari:** Ijobiy va salbiy fikrlar hamda umumiy xulosa.
-   - **C. Narx va sotib olish:** Uzum Market, Telegram, Instagram va boshqa internet do‘konlardan to‘g‘ridan-to‘g‘ri havolalar bilan ochiq qidiruv natijalari.
+   - **C. Narx va sotib olish:** `/search` bilan bir xil yagona qidiruv (Telegram kanallari, marketlar, Instagram, do‘konlar).
 3. **✨ Yuz / Teri tahlili:**
    - Teri turi, asosiy muammolar, foydali ingredientlar, saqlanish kerak bo‘lgan tarkiblar va kundalik parvarish rejasi (ertalab/kechqurun).
 4. **🔎 Qidiruv (`/search`):**
-   - Uzum Market, Olcha, Asaxiy, Yandex Market va OLX (kalit kerak: botda `/serper`).
-   - Berilgan Telegram kanallari: userbot sizning akkauntingiz bilan qo‘shiladi va qidiradi.
+   - Uzum Market, Olcha, Asaxiy, Yandex Market, OLX, Instagram va boshqa do‘konlar (kalit kerak: botda `/serper`).
+   - Berilgan Telegram kanallari: userbot sizning akkauntingiz bilan qo‘shiladi va qidiradi
+     (lotin/kirill farqisiz, kichik imlo xatolari bilan).
    - Sozlash botning o‘zida (faqat `ADMIN_ID` egasi): `/connect` (api_id va api_hash
      my.telegram.org'dan), so‘ng kanallarning `@username`larini yuboring.
      Ro‘yxat: `/channels`, o‘chirish: `/remove @kanal`, akkauntni uzish: `/disconnect`.
@@ -89,5 +90,6 @@ remagnit-bot/
 2. Railway’da **Variables** bo‘limiga quyidagilarni kiriting:
    - `BOT_TOKEN` — Telegram bot tokeni
    - `GEMINI_API_KEY` — Google Gemini API kaliti
+   - `GEMINI_MODEL` — `gemini-helium` (ixtiyoriy; Google qidiruvi pullik tarifda ishlaydi)
    - `DB_PATH` — `data/remagnit.db` (ixtiyoriy)
    - `RATE_LIMIT_SECONDS` — `4` (ixtiyoriy)
